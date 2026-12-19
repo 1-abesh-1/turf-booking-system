@@ -115,5 +115,55 @@ app.post('/api/auth/login', async (req, res) => {
     }
 });
 
+
+
+// TURF PROFILE
+app.get('/api/turfs/:id', async (req, res) => {
+    const turfID = req.params.id;
+
+    try {
+        // Get turf information
+        const [turfRows] = await db.query(
+            'SELECT * FROM turf WHERE TurfID = ?',
+            [turfID]
+        );
+
+        if (turfRows.length === 0) {
+            return res.status(404).json({
+                message: 'Turf not found'
+            });
+        }
+
+        // Get available sports
+        const [sports] = await db.query(
+            'SELECT Sport_type FROM turf_sport_type WHERE TurfID = ?',
+            [turfID]
+        );
+
+        // Get operating hours
+        const [hours] = await db.query(
+            `SELECT Day, Open_time, Close_time
+             FROM turf_operating_hours
+             WHERE TurfID = ?
+             ORDER BY FIELD(Day, 'Sunday', 'Monday', 'Tuesday',
+             'Wednesday', 'Thursday', 'Friday', 'Saturday')`,
+            [turfID]
+        );
+
+        res.json({
+            turf: turfRows[0],
+            sports: sports,
+            hours: hours
+        });
+
+    } catch (err) {
+        console.error('Turf Profile Error:', err);
+        res.status(500).json({
+            message: 'Failed to retrieve turf profile'
+        });
+    }
+});
+
+
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
